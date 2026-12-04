@@ -215,7 +215,7 @@ html:not(.js) .tryit { display: none; }
 .drop[data-over] { background: var(--color-ink-600); }
 
 .tryit__status { margin: 0; font-family: var(--font-mono); font-size: 0.875rem; color: var(--text-muted); }
-.tryit__bar { block-size: 2px; margin-block-start: 0.75rem; background: var(--line); overflow: hidden; }
+.tryit__bar { block-size: 0.375rem; margin-block-start: 0.75rem; border-radius: 1rem; background: var(--line); overflow: hidden; }
 .tryit__bar i { display: block; block-size: 100%; background: var(--data-response); transform: scaleX(0); transform-origin: left; }
 .tryit[data-state="done"] .tryit__bar, .tryit[data-state="idle"] .tryit__bar { display: none; }
 /* the answer (or its preview) leads, lined up with the photo's top edge; progress sits under it */

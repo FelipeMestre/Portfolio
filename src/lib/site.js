@@ -44,18 +44,20 @@ function dogs() {
   const progress = share => { bar.style.transform = 'scaleX(' + share + ')'; };
   let loading = null;
 
+  // shortcut: the size of public/dogs/model.onnx, update it if the model file changes (a wrong value only makes the bar less exact)
+  const MODEL_BYTES = 42902281;
   async function download(url) {                           // fetched by hand so the bar shows real bytes
     const response = await fetch(url);
     if (!response.ok) throw new TypeError('model not found');
-    const total = +response.headers.get('Content-Length'), reader = response.body.getReader(), parts = [];
+    // a compressed response has no usable Content-Length, and the reader counts decoded bytes
+    const total = (!response.headers.get('Content-Encoding') && +response.headers.get('Content-Length')) || MODEL_BYTES;
+    const reader = response.body.getReader(), parts = [];
     let got = 0;
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
       parts.push(value); got += value.length;
-      const mb = (got / 1e6).toFixed(0);
-      status.textContent = total ? 'Downloading the model, ' + mb + ' of ' + (total / 1e6).toFixed(0) + ' MB' : 'Downloading the model, ' + mb + ' MB';
-      if (total) progress(Math.min(1, got / total) * 0.9);
+      progress(Math.min(1, got / total) * 0.9);
     }
     const bytes = new Uint8Array(got);
     parts.reduce((at, part) => (bytes.set(part, at), at + part.length), 0);
