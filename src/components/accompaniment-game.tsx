@@ -16,6 +16,7 @@ const LOW = 60; // C4
 const HIGH = 84; // C6
 const MAX_LENGTH = 32; // the longest note the vocabulary can spell
 const VELOCITY = 80;
+const SCAN_SECONDS = 1.6; // one pass of the loading scan; site.css runs .game__scan for the same time
 const MIN_BPM = 40;
 const MAX_BPM = 220;
 const NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
@@ -48,7 +49,7 @@ const fit = (notes: Note[], total: number) => notes.filter((n) => n.start < tota
 
 function statusText({ kind, bar = 0 }: Status, count: number) {
   switch (kind) {
-    case "loading": return "Downloading the model, about 21 MB.";
+    case "loading": return "Loading the model.";
     case "writing": return `Writing the piano part: bar ${Math.max(bar, 1)} of ${BARS}.`;
     case "done": return `${count} piano notes written. Enrich again for a different take.`;
     case "empty": return "The model wrote no notes this time. Enrich again.";
@@ -221,14 +222,15 @@ export function AccompanimentGame() {
 
   const row = (pitch: number) => high - pitch;
   const bar = (n: Note, className: string) => (
-    <rect key={`${n.start}-${n.pitch}-${n.length}`} className={className} x={n.start + 0.08} y={row(n.pitch) + 0.1} width={n.length - 0.16} height={0.8}>
+    // the delay is when the loading scan, one eighth of the roll wide, is centred on the note
+    <rect key={`${n.start}-${n.pitch}-${n.length}`} className={className} x={n.start + 0.08} y={row(n.pitch) + 0.1} width={n.length - 0.16} height={0.8} style={{ animationDelay: `${(((n.start + total / 16) / (total * 1.125)) * SCAN_SECONDS).toFixed(3)}s` }}>
       <title>{`${pitchName(n.pitch)}, bar ${Math.floor(n.start / (beats * STEPS_PER_BEAT)) + 1}`}</title>
     </rect>
   );
   const where = `${pitchName(at.pitch)}, bar ${Math.floor(at.step / (beats * STEPS_PER_BEAT)) + 1}, step ${(at.step % (beats * STEPS_PER_BEAT)) + 1}`;
 
   return (
-    <div className="game" data-ground="ink">
+    <div className="game" data-ground="ink" data-state={status.kind}>
       <div className="game__head">
         <h4 className="game__ask">Write a melody. Get the piano.</h4>
         <p className="game__note">The encoder reads your whole melody at once. The decoder then writes the piano one token at a time, looking at the melody and at what it has already written.</p>
@@ -275,6 +277,7 @@ export function AccompanimentGame() {
               <rect className="game__cursor" x={at.step} y={row(at.pitch)} width={1} height={1} />
               {playing && <line ref={playhead} className="game__playhead" x1={0} x2={0} y1={0} y2={rows} />}
             </svg>
+            <span className="game__scan" aria-hidden="true"></span>
           </div>
         </div>
       </div>
@@ -303,7 +306,10 @@ export function AccompanimentGame() {
           Clear melody
         </Button>
       </div>
-      <p className="game__status" role="status">{!tempoOk ? `Enter a tempo from ${MIN_BPM} to ${MAX_BPM} BPM to play.` : notes.length ? statusText(status, written.length) : "The grid is empty. Click it to add a note."}</p>
+      <p className="game__status" role="status">
+        {status.kind === "loading" && tempoOk && <span className="game__eq" aria-hidden="true"><i></i><i></i><i></i></span>}
+        {!tempoOk ? `Enter a tempo from ${MIN_BPM} to ${MAX_BPM} BPM to play.` : notes.length ? statusText(status, written.length) : "The grid is empty. Click it to add a note."}
+      </p>
     </div>
   );
 }
