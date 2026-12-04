@@ -34,7 +34,7 @@ export function MachineLearning() {
           <div data-reveal>
             <h3>A dog breed recognizer</h3>
             <p className="project__lede">Give it a photo of a dog and it names one of 120 breeds. It is TinyViT, a compact vision transformer pretrained on ImageNet, fine-tuned end to end on Stanford Dogs and <mark className="hl">small enough to run in your browser</mark>.</p>
-            <p className="project__note">It runs in your browser and nothing is uploaded. The first photo downloads the model, about 43 MB.</p>
+            <p className="project__note">It runs in your browser and nothing is uploaded. The first photo downloads the model.</p>
             <dl className="facts">
               <div><dt><Dog className="icon" aria-hidden="true" />Breeds in Stanford Dogs</dt><dd>120</dd></div>
               <div><dt><Images className="icon" aria-hidden="true" />Training photos, 90 per breed</dt><dd>10,800</dd></div>
