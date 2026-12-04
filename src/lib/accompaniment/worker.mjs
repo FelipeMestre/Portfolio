@@ -1,5 +1,5 @@
 // Runs the accompaniment model off the main thread, so the page keeps scrolling while it writes.
-//   in:  { type: "generate", id, notes, beats, bars } | { type: "cancel" }
+//   in:  { type: "generate", id, notes, beats, bars } | { type: "cancel" } | { type: "preload" }
 //   out: { id, type: "ready" } | { id, type: "progress", bar } | { id, type: "done", notes } | { id, type: "error" }
 import { createModel, generate } from "./model.mjs";
 import { decodeTokens, encodeMelody } from "./tokens.mjs";
@@ -26,6 +26,7 @@ function load() {
 }
 
 self.onmessage = async ({ data }) => {
+  if (data.type === "preload") return void load().catch(() => {}); // a failed preload is retried by the first request
   const id = (current = data.type === "generate" ? data.id : -1);
   if (data.type !== "generate") return;
   try {

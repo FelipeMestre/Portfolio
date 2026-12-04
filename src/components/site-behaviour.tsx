@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { buttonVariants } from "@/components/ui/button";
+import { afterHero, heroDone } from "@/lib/preload";
 import { createSite } from "@/lib/site";
 
 let booted = false; // effects run twice in development: the page is wired once
@@ -15,9 +16,10 @@ export function SiteBehaviour() {
     const root = document.documentElement;
     const site = createSite();
     site.nav();
-    site.dogs();
+    const warmDogs = site.dogs();
+    afterHero.then(() => warmDogs?.());
     site.spotlight();
-    site.puzzle(); // three.js, for the hero
+    site.puzzle().finally(heroDone); // three.js, for the hero; then the models download in the background
     site.diagrams(buttonVariants({ variant: "outline" })); // waits until a diagram nears the screen
     if (site.reduced) return;
     Promise.all([import("gsap"), import("gsap/ScrollTrigger"), import("lenis")])

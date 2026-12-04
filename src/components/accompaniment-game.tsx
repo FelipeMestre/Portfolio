@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Eraser, Play, Sparkles, Square, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { blip, play } from "@/lib/accompaniment/audio.mjs";
+import { afterHero } from "@/lib/preload";
 
 type Note = { start: number; length: number; pitch: number; velocity: number };
 type Status = { kind: "idle" | "loading" | "writing" | "done" | "empty" | "error"; bar?: number };
@@ -95,6 +96,15 @@ export function AccompanimentGame() {
     };
   }, []);
 
+  // the model downloads in the background once the hero is up, so Enrich does not start with a wait
+  useEffect(() => {
+    let mounted = true;
+    afterHero.then(() => mounted && spawn().postMessage({ type: "preload" }));
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   // the playhead follows the audio clock, which is what the notes were scheduled on
   useEffect(() => {
     if (!playing) return;
@@ -163,12 +173,16 @@ export function AccompanimentGame() {
     else add(step, pitch, noteLength);
   }
 
+  function spawn() {
+    return (worker.current ??= new Worker(new URL("../lib/accompaniment/worker.mjs", import.meta.url), { type: "module" }));
+  }
+
   function enrich() {
     stop();
     audio(); // unlocked by this click, so the result can play when it arrives
     const id = ++run.current;
-    worker.current ??= new Worker(new URL("../lib/accompaniment/worker.mjs", import.meta.url), { type: "module" });
-    worker.current.onmessage = ({ data }: MessageEvent<Reply>) => {
+    const model = spawn();
+    model.onmessage = ({ data }: MessageEvent<Reply>) => {
       if (data.id !== run.current) return;
       if (data.type === "ready" || data.type === "progress") return setStatus({ kind: "writing", bar: data.bar });
       if (data.type === "error") return setStatus({ kind: "error" });
@@ -179,7 +193,7 @@ export function AccompanimentGame() {
     };
     setResult(null);
     setStatus({ kind: "loading" });
-    worker.current.postMessage({ type: "generate", id, notes, beats, bars: BARS });
+    model.postMessage({ type: "generate", id, notes, beats, bars: BARS });
   }
 
   function cell(event: React.PointerEvent) {

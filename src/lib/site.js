@@ -42,7 +42,7 @@ function dogs() {
   const percent = share => share < 0.001 ? 'under 0.1%' : (share * 100).toFixed(1) + '%';
   const painted = () => new Promise(done => requestAnimationFrame(() => setTimeout(done)));
   const progress = share => { bar.style.transform = 'scaleX(' + share + ')'; };
-  let loading = null;
+  let loading = null, stage = 'Downloading the model';   // the model may already be loading in the background when a photo arrives
 
   // shortcut: the size of public/dogs/model.onnx, update it if the model file changes (a wrong value only makes the bar less exact)
   const MODEL_BYTES = 42902281;
@@ -65,13 +65,14 @@ function dogs() {
   }
   const load = () => loading || (loading = (async () => {
     const [ort, meta, bytes] = await Promise.all([import(/* webpackIgnore: true */ /* turbopackIgnore: true */ ORT + 'ort.wasm.min.mjs'), fetch('/dogs/breeds.json').then(r => r.json()), download('/dogs/model.onnx')]);
-    status.textContent = 'Starting the model';
-    await painted();
+    stage = 'Starting the model';
+    if (demo.dataset.state === 'busy') { status.textContent = stage; await painted(); }
     ort.env.wasm.wasmPaths = ORT;
     ort.env.wasm.numThreads = 1;                           // threads need cross-origin isolation, which a static host lacks
     const session = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] });
+    stage = 'Reading the photo';
     return { ort, meta, session };
-  })().catch(err => { loading = null; throw err; }));
+  })().catch(err => { loading = null; stage = 'Downloading the model'; throw err; }));
 
   async function pixels(blob, size) {                      // shorter side to `size`, centre crop: what the model was tested with
     const photo = await createImageBitmap(blob, { imageOrientation: 'from-image' });
@@ -98,12 +99,12 @@ function dogs() {
     if (!blob || pick.disabled) return;
     pick.disabled = true;
     out.hidden = true;
-    progress(0);
+    progress(stage === 'Starting the model' ? 0.9 : 0);
     URL.revokeObjectURL(preview.src);
     preview.src = URL.createObjectURL(blob);
     preview.hidden = false;
     demo.dataset.state = 'busy';
-    status.textContent = loading ? 'Reading the photo' : 'Downloading the model';
+    status.textContent = stage;
     const started = performance.now();
     try {
       const top = await classify(blob);
@@ -142,6 +143,7 @@ function dogs() {
   ['dragenter', 'dragover'].forEach(type => pick.addEventListener(type, e => { e.preventDefault(); pick.dataset.over = ''; }));
   ['dragleave', 'drop'].forEach(type => pick.addEventListener(type, e => { e.preventDefault(); delete pick.dataset.over; }));
   pick.addEventListener('drop', e => read(e.dataTransfer.files[0]));
+  return () => load().catch(() => {});                     // warms the model ahead of the first photo; a failure is retried by that photo
 }
 
 /* ---- motion: GSAP reveals and one smooth-scroll engine ---------------- */
