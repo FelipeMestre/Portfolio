@@ -8,14 +8,15 @@ import { afterHero } from "@/lib/preload";
 
 type Note = { start: number; length: number; pitch: number; velocity: number };
 type Status = { kind: "idle" | "loading" | "writing" | "done" | "empty" | "error"; bar?: number };
-type Reply = { id: number; type: "ready" | "progress" | "done" | "error"; bar?: number; notes?: Note[] };
+type Chord = { start: number; root: number | null; quality: string | null };
+type Reply = { id: number; type: "ready" | "progress" | "done" | "error"; bar?: number; notes?: Note[]; chords?: Chord[] };
 
-const BARS = 4; // the model was trained on windows of two to four bars
+const BARS = 4; // the model was trained on windows of four to eight bars
 const beats = 4; // 4/4, what the model was trained on
 const STEPS_PER_BEAT = 4; // a sixteenth-note grid
 const LOW = 60; // C4
 const HIGH = 84; // C6
-const MAX_LENGTH = 32; // the longest note the vocabulary can spell
+const MAX_LENGTH = 32; // the longest note the duration field can spell
 const VELOCITY = 80;
 const REVEAL_SECONDS = 0.6; // how long the written piano part takes to appear, first note to last
 const SCAN_SECONDS = 1.6; // one pass of the loading scan; site.css runs .game__scan for the same time
@@ -30,19 +31,18 @@ const LENGTHS = [
 ];
 
 const note = (start: number, length: number, pitch: number): Note => ({ start, length, pitch, velocity: VELOCITY });
-// the opening of Mozart's Rondo alla Turca, in A minor: public domain, and known by ear.
-// Its 2/4 bars sit two to a bar here; one repeated bar is left out so the phrase resolves inside the grid.
+// an original pop hook in C major, written for this page so no existing song is quoted.
+// One syncopated bar repeated over the four chords pop leans on most: C, G, A minor, F.
 const OPENING = [
-  note(4, 1, 71), note(5, 1, 69), note(6, 1, 68), note(7, 1, 69),
-  note(8, 2, 72), note(12, 1, 74), note(13, 1, 72), note(14, 1, 71), note(15, 1, 72),
-  note(16, 2, 76), note(20, 1, 77), note(21, 1, 76), note(22, 1, 75), note(23, 1, 76),
-  note(24, 1, 83), note(25, 1, 81), note(26, 1, 80), note(27, 1, 81), note(28, 1, 83), note(29, 1, 81), note(30, 1, 80), note(31, 1, 81),
-  note(32, 4, 84), note(36, 2, 81), note(38, 2, 84),
-  note(40, 2, 83), note(42, 2, 81), note(44, 2, 79), note(46, 2, 81),
-  note(48, 2, 83), note(50, 2, 81), note(52, 2, 79), note(54, 2, 78),
-  note(56, 4, 76),
+  note(0, 2, 76), note(2, 2, 76), note(4, 3, 79), note(7, 3, 76), note(10, 2, 74), note(12, 4, 72),
+  note(16, 2, 74), note(18, 2, 74), note(20, 3, 79), note(23, 3, 74), note(26, 2, 71), note(28, 4, 74),
+  note(32, 2, 72), note(34, 2, 72), note(36, 3, 76), note(39, 3, 72), note(42, 2, 69), note(44, 4, 72),
+  note(48, 2, 69), note(50, 2, 72), note(52, 3, 77), note(55, 3, 76), note(58, 2, 74), note(60, 4, 72),
 ];
 
+// how each chord quality of the model's vocabulary is written after the root
+const QUALITY: Record<string, string> = { maj: "", min: "m", dim: "dim", aug: "aug", sus: "sus", "7": "7", maj7: "maj7", min7: "m7" };
+const chordName = ({ root, quality }: Chord) => (root === null || quality === null ? "N.C." : NAMES[root] + QUALITY[quality]);
 const pitchName = (pitch: number) => NAMES[pitch % 12] + (Math.floor(pitch / 12) - 1);
 const isSharp = (pitch: number) => NAMES[pitch % 12].length > 1;
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
@@ -63,6 +63,7 @@ function statusText({ kind, bar = 0 }: Status, count: number) {
 export function AccompanimentGame() {
   const [notes, setNotes] = useState(OPENING);
   const [result, setResult] = useState<Note[] | null>(null);
+  const [chords, setChords] = useState<Chord[]>([]); // the harmony the model inferred for the written part
   const [tempo, setTempo] = useState("100"); // kept as typed, so the field never rewrites itself
   const [noteLength, setNoteLength] = useState(4);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -151,6 +152,7 @@ export function AccompanimentGame() {
     cancel();
     stop();
     setResult(null);
+    setChords([]);
     setNotes(next);
   }
 
@@ -158,6 +160,7 @@ export function AccompanimentGame() {
   function restore() {
     stop();
     setResult(null);
+    setChords([]);
     setStatus({ kind: "idle" });
   }
 
@@ -188,10 +191,12 @@ export function AccompanimentGame() {
       if (data.type === "error") return setStatus({ kind: "error" });
       const piano = fit(data.notes ?? [], total);
       setResult(piano);
+      setChords((data.chords ?? []).filter((chord) => chord.start < total));
       setStatus({ kind: piano.length ? "done" : "empty" });
       if (piano.length) start("result", piano);
     };
     setResult(null);
+    setChords([]);
     setStatus({ kind: "loading" });
     model.postMessage({ type: "generate", id, notes, beats, bars: BARS });
   }
@@ -255,7 +260,7 @@ export function AccompanimentGame() {
     <div className="game" data-ground="ink" data-state={status.kind}>
       <div className="game__head">
         <h4 className="game__ask">Write a melody. Get the piano.</h4>
-        <p className="game__note">The encoder reads your whole melody at once. The decoder then writes the piano one token at a time, looking at the melody and at what it has already written.</p>
+        <p className="game__note">The encoder reads your whole melody at once. The decoder then names the chord of each bar and writes the piano one note at a time, looking at the melody and at what it has already written.</p>
       </div>
 
       <div className="game__controls">
@@ -273,6 +278,12 @@ export function AccompanimentGame() {
 
       <div className="game__scroll">
         <div className="game__sheet" style={{ "--cols": total, "--rows": rows } as React.CSSProperties}>
+          {/* always there, so the roll does not jump when the chords arrive */}
+          <ol className="game__chords" aria-label="Chords the model inferred">
+            {chords.map((chord) => (
+              <li key={chord.start} style={{ "--at": chord.start / total, animationDelay: `${((chord.start / total) * REVEAL_SECONDS).toFixed(3)}s` } as React.CSSProperties}>{chordName(chord)}</li>
+            ))}
+          </ol>
           <div className="game__keys" aria-hidden="true">
             {Array.from({ length: rows }, (_, i) => high - i).filter((pitch) => pitch % 12 === 0).map((pitch) => (
               <span key={pitch} style={{ insetBlockStart: `calc(${row(pitch) + 0.5} * var(--row))` }}>{pitchName(pitch)}</span>
@@ -310,7 +321,7 @@ export function AccompanimentGame() {
 
       <ul className="game__legend">
         <li><i className="game__swatch game__swatch--melody" aria-hidden="true"></i>Your melody</li>
-        <li><i className="game__swatch game__swatch--piano" aria-hidden="true"></i>The model’s piano</li>
+        <li><i className="game__swatch game__swatch--piano" aria-hidden="true"></i>The model’s piano, under the chords it inferred</li>
       </ul>
 
       <div className="game__actions">

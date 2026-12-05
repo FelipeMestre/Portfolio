@@ -1,21 +1,36 @@
 {
+ "FIELDS": [
+  "type",
+  "beats",
+  "position",
+  "pitch",
+  "duration",
+  "velocity",
+  "chord"
+ ],
+ "FIELD_SIZES": [
+  6,
+  9,
+  33,
+  129,
+  33,
+  9,
+  98
+ ],
+ "TYPES": {
+  "PAD": 0,
+  "START": 1,
+  "END": 2,
+  "BAR": 3,
+  "CHORD": 4,
+  "NOTE": 5
+ },
  "STEPS_PER_BEAT": 4,
  "MAX_BAR_BEATS": 8,
  "MAX_POSITION": 32,
- "MAX_DURATION": 32,
  "VELOCITY_BINS": 8,
- "BAR_OFFSET": 1,
- "POSITION_OFFSET": 9,
- "PITCH_OFFSET": 41,
- "DURATION_OFFSET": 169,
- "VELOCITY_OFFSET": 201,
- "CHORD_OFFSET": 209,
- "NO_CHORD": 305,
- "START_OF_SENTENCE": 306,
- "END_OF_SENTENCE": 307,
- "VOCABULARY_SIZE": 308,
- "WINDOWS_LENGTH": 512,
- "SEGMENT_BARS": 4,
+ "ENCODER_LENGTH": 128,
+ "DECODER_LENGTH": 384,
  "QUALITIES": [
   "maj",
   "min",
@@ -25,5 +40,29 @@
   "7",
   "maj7",
   "min7"
- ]
+ ],
+ "NOTE_NAMES": [
+  "C",
+  "C#",
+  "D",
+  "D#",
+  "E",
+  "F",
+  "F#",
+  "G",
+  "G#",
+  "A",
+  "A#",
+  "B"
+ ],
+ "NO_CHORD": 97,
+ "ENCODING": {
+  "beats": "bar length in beats (BAR steps)",
+  "position": "sixteenth in the bar + 1",
+  "pitch": "MIDI pitch + 1",
+  "duration": "sixteenths (1..32)",
+  "velocity": "velocity bin + 1",
+  "chord": "1 + root * len(QUALITIES) + quality; NO_CHORD for no chord",
+  "all fields": "0 = unused"
+ }
 }

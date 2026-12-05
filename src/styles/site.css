@@ -512,6 +512,9 @@ html:not(.js) .game { display: none; }
 
 .game__scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 2px; }
 .game__sheet { --row: 0.875rem; display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); min-inline-size: calc(2.25rem + var(--cols) * 0.875rem); }
+/* the chords the model inferred, each over the sixteenth where it starts */
+.game__chords { grid-column: 2; position: relative; block-size: 1.25rem; margin: 0 0 0.25rem; padding: 0; list-style: none; font-family: var(--font-mono); font-size: 0.6875rem; line-height: 1.25rem; color: var(--data-response); }
+.game__chords li { position: absolute; inset-inline-start: calc(var(--at) * 100%); padding-inline-start: 0.25rem; white-space: nowrap; animation: fade 0.25s ease backwards; }
 .game__keys { overflow: hidden; position: sticky; z-index: 1; inset-inline-start: 0; background: var(--bg); font-family: var(--font-mono); font-size: 0.6875rem; line-height: 1; color: var(--text-muted); }
 .game__keys span { position: absolute; inset-inline-start: 0; translate: 0 -50%; }
 /* the roll clips its plot, so when the piano part adds lower rows the roll grows to show them instead of jumping */
