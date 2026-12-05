@@ -151,8 +151,6 @@ dt > .icon { color: var(--brand-quiet); }
 .project__item-text { margin-block-start: 0.25rem; max-inline-size: 33rem; font-size: 0.9375rem; color: var(--text-muted); text-wrap: pretty; }
 .project__links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin-block-start: 1.5rem; }
 .project__links .repo-link { margin-block-start: 0; }
-.project__login { margin-block-start: 1rem; max-inline-size: 33rem; font-size: 0.875rem; line-height: 1.5; color: var(--text-muted); text-wrap: pretty; }
-.project__login code { font-family: var(--font-mono); color: var(--text); overflow-wrap: anywhere; user-select: all; }
 .repo-link { display: inline-flex; align-items: center; min-block-size: 2.75rem; margin-block-start: 0.75rem; font-family: var(--font-mono); font-size: 0.875rem; font-weight: 500; overflow-wrap: anywhere; }
 .spec > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 1rem; padding-block: 0.875rem; border-block-end: 1px solid var(--line); }
 .spec > div:first-child { padding-block-start: 0; }

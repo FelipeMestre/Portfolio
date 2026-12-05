@@ -29,7 +29,6 @@ export function Projects() {
               <a className={buttonVariants()} target="_blank" rel="noopener noreferrer" href="https://football-data-agent.vercel.app/">Open the live app<ArrowUpRight className="icon" aria-hidden="true" /></a>
               <a className="repo-link" target="_blank" rel="noopener noreferrer" href="https://github.com/FelipeMestre/FIFA-World-Cup-Ai-Agent"><BrandIcon name="github" />github.com/FelipeMestre/FIFA-World-Cup-Ai-Agent</a>
             </div>
-            <p className="project__login">Sign in with <code>qa-local@example.com</code> and the password <code>password</code>. Yes, I am publishing a login on the open internet, and yes, the password is “password”. It is a demo account with nothing to steal but a few bucks in tokens, so please ask it about football.</p>
           </div>
           <dl className="spec" data-reveal>
             <div><dt><LayoutTemplate className="icon" aria-hidden="true" />Frontend</dt><dd>Next.js 16, with route handlers as a backend for the frontend</dd></div>
